@@ -5,6 +5,24 @@ import joblib
 import mne
 import tempfile
 import os
+import streamlit as st
+import numpy as np
+import pandas as pd
+import joblib
+import mne
+import tempfile
+import os
+st.set_page_config(page_title="NeuroWatch | لوحة تشخيص الطبيب", page_icon="🧠", layout="wide")
+
+@st.cache_resource
+def load_model():
+    return joblib.load('neurowatch_epilepsy_model.pkl')
+
+try:
+    model = load_model()
+except Exception as e:
+    st.error(f"⚠️ تعذر تحميل النموذج: {e}")
+    st.stop()
 try:
     model = load_model()
 except Exception as e:
