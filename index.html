@@ -329,7 +329,7 @@
         </div>
     </div>
 </div>
-
+<input type="file" id="fileInput" accept=".csv,.txt,.edf">
 <script>
     let currentTab = 'demo';
     let eegChartInstance = null;
@@ -503,6 +503,34 @@
             reader.readAsText(fileInput.files[0]);
         }
     }
+    } else if (currentTab === 'file') {
+    const fileInput = document.getElementById('fileInput');
+    if (!fileInput.files.length) {
+        alert('يرجى اختيار ملف أولاً.');
+        return;
+    }
+    const file = fileInput.files[0];
+    const reader = new FileReader();
+    if (file.name.toLowerCase().endsWith('.edf')) {
+        reader.onload = function(e) {
+            const buffer = e.target.result;
+            const dataView = new DataView(buffer);
+            const headerBytes = parseInt(new TextDecoder().decode(new Uint8Array(buffer, 184, 8)).trim()) || 256;
+            const vals = [];
+            for (let offset = headerBytes; offset + 1 < buffer.byteLength && vals.length < 2048; offset += 2) {
+                vals.push(dataView.getInt16(offset, true) * 0.15);
+            }
+            renderReport(vals);
+        };
+        reader.readAsArrayBuffer(file);
+    } else {
+        reader.onload = function(e) {
+            const vals = e.target.result.split(/[\r\n,;\t]+/).map(Number).filter(v => !isNaN(v));
+            renderReport(vals);
+        };
+        reader.readAsText(file);
+    }
+}
 </script>
 
 </body>
