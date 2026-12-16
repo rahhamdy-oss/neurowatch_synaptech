@@ -44,11 +44,19 @@
         .tab-content { display: none; }
         .tab-content.active { display: block; }
         label { display: block; margin-bottom: 8px; font-weight: 600; color: #cbd5e1; }
-        select, textarea, input[type="file"] {
+        select, textarea {
             width: 100%; padding: 12px; background-color: #0f172a; border: 1px solid var(--border-color);
             border-radius: 10px; color: white; font-size: 0.95rem; margin-bottom: 16px;
         }
         textarea { resize: vertical; min-height: 130px; direction: ltr; }
+        .drop-zone {
+            border: 2px dashed #475569; border-radius: 12px; padding: 24px 16px;
+            text-align: center; background-color: #0f172a; cursor: pointer;
+            margin-bottom: 16px; transition: border-color 0.2s, background-color 0.2s;
+        }
+        .drop-zone:hover, .drop-zone.dragover { border-color: var(--primary); background-color: rgba(59, 130, 246, 0.08); }
+        .drop-zone p { color: #cbd5e1; font-weight: 600; margin-bottom: 6px; }
+        .drop-zone span { color: var(--text-muted); font-size: 0.85rem; }
         .btn-analyze {
             width: 100%; padding: 14px; background: linear-gradient(135deg, #3b82f6, #2563eb);
             color: white; border: none; border-radius: 12px; font-size: 1.05rem; font-weight: 700; cursor: pointer;
@@ -96,11 +104,12 @@
             </div>
 
             <div id="tab-file" class="tab-content">
-                <label for="fileInput">اختر أي ملف قراءات (EDF أو CSV أو TXT):</label>
-                <input type="file" id="fileInput">
-                <p style="color: var(--text-muted); font-size: 0.85rem; margin-bottom: 14px;">
-                    يدعم جميع الملفات المستخرجة من الجهاز أو قاعدة بيانات CHB-MIT مباشرة.
-                </p>
+                <label>ارفع ملف القراءات (EDF أو CSV أو TXT):</label>
+                <div class="drop-zone" id="dropZone" onclick="document.getElementById('fileInput').click()">
+                    <p id="fileLabelText">📁 اضغطي هنا لاختيار ملف أو اسحبيه وأفلتيه في هذا المربع</p>
+                    <span>يدعم جميع ملفات التخطيط الطبي وقواعد بيانات CHB-MIT</span>
+                    <input type="file" id="fileInput" style="display: none;" onchange="handleFileSelect(this.files)">
+                </div>
             </div>
 
             <div id="tab-paste" class="tab-content">
@@ -113,18 +122,3 @@
 
         <div class="card">
             <h2>2️⃣ التقرير التشخيصي النهائي</h2>
-            <div id="placeholder" class="placeholder-msg">
-                في انتظار إدخال القراءات أو اختيار حالة من القائمة لعرض مخطط EEG والتشخيص الفوري...
-            </div>
-
-            <div id="reportArea" style="display: none;">
-                <div class="chart-container">
-                    <canvas id="eegChart"></canvas>
-                </div>
-                <div id="resultBox" class="result-box">
-                    <div id="resultTitle" class="result-title"></div>
-                    <div id="resultDesc" style="font-size: 0.95rem;"></div>
-                </div>
-                <div class="metrics-grid">
-                    <div class="metric-item"><div class="metric-label">نسبة تأكيد التشخيص</div><div class="metric-val" id="mConfidence">--</div></div>
-                    <div class="metric-item"><div class="metric-label">أقصى قفزة (Peak-
