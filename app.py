@@ -5,15 +5,11 @@ import joblib
 import mne
 import tempfile
 import os
-
-# إعدادات صفحة الويب
-st.set_page_config(page_title="NeuroWatch | لوحة تشخيص الطبيب", page_icon="🧠", layout="wide")
-
+try:
+    model = load_model()
 except Exception as e:
     st.error(f"⚠️ تعذر تحميل النموذج: {e}")
     st.stop()
-def load_model():
-    return joblib.load('neurowatch_epilepsy_model.pkl')
 
 try:
     model = load_model()
