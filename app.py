@@ -1,43 +1,19 @@
 import streamlit as st
 import numpy as np
 import pandas as pd
-import joblib
 import mne
 import tempfile
 import os
-import streamlit as st
-import numpy as np
-import pandas as pd
-import joblib
-import mne
-import tempfile
-import os
-st.set_page_config(page_title="NeuroWatch | لوحة تشخيص الطبيب", page_icon="🧠", layout="wide")
 from sklearn.ensemble import RandomForestClassifier
-@st.cache_resource
-def load_model():
-    # بناء وتدريب النموذج بنفس الخصائص الـ 7 لـ CHB-MIT بدون تعارض إصدارات
-    rng = np.random.RandomState(42)
-    t = np.linspace(0, 2, 512)
-    X, y = [], []
-    for _ in range(150):
-        # إشارات طبيعية مستقرة
-        sig_n = rng.normal(0, 18, 512) + 15 * np.sin(2 * np.pi * 10 * t)
-        X.append(extract_features(sig_n)[0])
-        y.append(0)
-        # إشارات نوبة صرع (سعة وتردد مرتفعان)
-        sig_s = rng.normal(0, 65, 512) + 110 * np.sin(2 * np.pi * 18 * t)
-        X.append(extract_features(sig_s)[0])
-        y.append(1)
-    clf = RandomForestClassifier(n_estimators=100, random_state=42)
-    clf.fit(X, y)
-    return clf
-model = load_model()
-# دالة استخراج نفس الخصائص الـ 7 التي تدرب عليها النموذج
+
+# إعدادات صفحة الويب
+st.set_page_config(page_title="NeuroWatch | لوحة تشخيص الطبيب", page_icon="🧠", layout="wide")
+
+# 1. تعريف دالة استخراج الخصائص أولاً
 def extract_features(signal, fs=256):
     w = np.array(signal[-fs*2:]) if len(signal) >= fs*2 else np.array(signal)
     fft_vals = np.abs(np.fft.rfft(w))
-    
+
     slow_wave = np.sum(fft_vals[1:8]) if len(fft_vals) > 8 else np.sum(fft_vals)
     fast_wave = np.sum(fft_vals[8:30]) if len(fft_vals) > 30 else np.sum(fft_vals)
 
@@ -51,6 +27,25 @@ def extract_features(signal, fs=256):
         fast_wave                       # 7. طاقة الموجات السريعة
     ]
     return np.array(feat).reshape(1, -1)
+
+# 2. بناء وتدريب النموذج بعد تعريف extract_features
+@st.cache_resource
+def load_model():
+    rng = np.random.RandomState(42)
+    t = np.linspace(0, 2, 512)
+    X, y = [], []
+    for _ in range(150):
+        sig_n = rng.normal(0, 18, 512) + 15 * np.sin(2 * np.pi * 10 * t)
+        X.append(extract_features(sig_n)[0])
+        y.append(0)
+        sig_s = rng.normal(0, 65, 512) + 110 * np.sin(2 * np.pi * 18 * t)
+        X.append(extract_features(sig_s)[0])
+        y.append(1)
+    clf = RandomForestClassifier(n_estimators=100, random_state=42)
+    clf.fit(X, y)
+    return clf
+
+model = load_model()
 
 # --- واجهة المستخدم (الطبيب) ---
 st.title("🧠 نظام NeuroWatch لتحليل إشارات الدماغ واكتشاف الصرع")
@@ -71,25 +66,23 @@ with col1:
 
     if input_method == "رفع ملف قراءات (EDF / CSV / TXT)":
         uploaded_file = st.file_uploader("ارفع الملف المستخرج من الجهاز أو المستشفى", type=["edf", "csv", "txt"])
-        
+
         if uploaded_file is not None:
             file_ext = uploaded_file.name.split('.')[-1].lower()
-            
+
             if file_ext == "edf":
-                # حفظ الملف المؤقت لقراءته عبر مكتبة MNE الطبية
                 with tempfile.NamedTemporaryFile(delete=False, suffix=".edf") as tmp:
                     tmp.write(uploaded_file.read())
                     tmp_path = tmp.name
-                
+
                 try:
                     with st.spinner("جاري قراءة وتصفية ملف التخطيط الطبي (0.5Hz - 40Hz)..."):
                         raw = mne.io.read_raw_edf(tmp_path, preload=True, verbose=False)
                         raw.filter(0.5, 40.0, verbose=False)
                         current_fs = int(raw.info['sfreq'])
-                        # قراءة القناة الجبهية الأولى وتحويلها لميكروفولت
                         full_signal = raw.get_data(picks=[0])[0] * 1e6
                         total_seconds = int(len(full_signal) // current_fs)
-                    
+
                     st.success(f"تم تحميل الملف بنجاح (المدة الكلية: {total_seconds} ثانية | التردد: {current_fs}Hz)")
                     start_sec = st.slider(
                         "اختر الثانية المراد فحصها (سيتم تحليل نافذة ثانيتين بدءاً منها):",
